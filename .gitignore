@@ -1,0 +1,10 @@
+.env
+/vendor/
+/storage/
+/.DS_Store
+composer.lock
+node_modules/
+.idea/
+.vscode/
+.phpunit.cache/
+coverage/

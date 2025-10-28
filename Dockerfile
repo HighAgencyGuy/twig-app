@@ -1,31 +1,34 @@
-# Dockerfile (place in repo root)
+# Dockerfile (place in the root of your repo)
 FROM php:8.2-apache
 
-# system deps
+# Install system dependencies
 RUN apt-get update && apt-get install -y zip unzip git \
   && rm -rf /var/lib/apt/lists/*
 
-# enable apache rewrite
+# Enable Apache mod_rewrite (for clean URLs)
 RUN a2enmod rewrite
 
-# install Composer (copy from official Composer image)
+# Set document root to /var/www/html/public
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
+RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+
+# Install Composer
 COPY --from=composer:2.6 /usr/bin/composer /usr/bin/composer
 
+# Set working directory
 WORKDIR /var/www/html
 
-# copy composer files first to use Docker cache
+# Copy composer files first for dependency caching
 COPY composer.json composer.lock* ./
 
-# install php extensions if needed (example: pdo, mbstring)
-# RUN docker-php-ext-install pdo pdo_mysql mbstring
-
-# install dependencies
+# Install dependencies (if composer.json exists)
 RUN composer install --no-dev --optimize-autoloader --no-interaction || true
 
-# copy the app
+# Copy the rest of the app
 COPY . .
 
-# adjust permissions (if needed)
+# Set proper permissions
 RUN chown -R www-data:www-data /var/www/html \
  && find /var/www/html -type d -exec chmod 755 {} \; \
  && find /var/www/html -type f -exec chmod 644 {} \;
